@@ -1,0 +1,1146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EDIS 2022 — Final Project</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --purple: #534AB7;
+    --purple-light: #EEEDFE;
+    --purple-mid: #AFA9EC;
+    --purple-dark: #3C3489;
+    --teal: #1D9E75;
+    --teal-light: #E1F5EE;
+    --teal-mid: #5DCAA5;
+    --teal-dark: #085041;
+    --coral: #D85A30;
+    --coral-light: #FAECE7;
+    --coral-mid: #F0997B;
+    --amber: #BA7517;
+    --amber-light: #FAEEDA;
+    --gray-bg: #F8F7F4;
+    --gray-border: #E2E0D8;
+    --gray-text: #5F5E5A;
+    --text: #2C2C2A;
+    --text-light: #888780;
+    --white: #FFFFFF;
+    --radius: 10px;
+    --radius-sm: 6px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--gray-bg);
+    color: var(--text);
+    font-size: 15px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* NAV */
+  .top-bar {
+    background: var(--white);
+    border-bottom: 1px solid var(--gray-border);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .top-bar-title { font-size: 13px; color: var(--gray-text); font-weight: 500; letter-spacing: 0.02em; }
+  .top-bar-course { font-size: 13px; color: var(--purple); font-weight: 500; }
+  .pts-pill {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--amber-light); color: var(--amber);
+    padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 500;
+  }
+  .pts-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--amber); }
+
+  /* PROGRESS */
+  .progress-rail {
+    background: var(--white);
+    border-bottom: 1px solid var(--gray-border);
+    padding: 0 2rem;
+    overflow-x: auto;
+  }
+  .progress-steps {
+    display: flex; align-items: stretch;
+    min-width: max-content;
+  }
+  .ps {
+    display: flex; align-items: center; gap: 8px;
+    padding: 14px 16px; font-size: 12px; font-weight: 500;
+    color: var(--text-light); cursor: pointer; border-bottom: 2px solid transparent;
+    transition: all 0.15s; white-space: nowrap;
+    background: none; border-top: none; border-left: none; border-right: none;
+    font-family: inherit;
+  }
+  .ps:hover { color: var(--purple); }
+  .ps.active { color: var(--purple); border-bottom-color: var(--purple); }
+  .ps.done { color: var(--teal); }
+  .ps-num {
+    width: 20px; height: 20px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 600;
+    background: var(--gray-border); color: var(--gray-text);
+    flex-shrink: 0;
+  }
+  .ps.active .ps-num { background: var(--purple); color: white; }
+  .ps.done .ps-num { background: var(--teal); color: white; }
+  .ps-check { display: none; }
+  .ps.done .ps-check { display: inline; }
+  .ps.done .ps-num-inner { display: none; }
+
+  /* LAYOUT */
+  .page { display: none; }
+  .page.active { display: block; }
+  .container { max-width: 820px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+
+  /* CARDS */
+  .card {
+    background: var(--white); border: 1px solid var(--gray-border);
+    border-radius: var(--radius); padding: 1.5rem; margin-bottom: 1.25rem;
+  }
+  .card-purple { background: var(--purple-light); border-color: var(--purple-mid); }
+  .card-teal { background: var(--teal-light); border-color: var(--teal-mid); }
+  .card-coral { background: var(--coral-light); border-color: var(--coral-mid); }
+  .card-amber { background: var(--amber-light); border-color: #FAC775; }
+
+  /* TYPOGRAPHY */
+  h1 { font-size: 24px; font-weight: 600; color: var(--text); margin-bottom: 0.5rem; }
+  h2 { font-size: 18px; font-weight: 600; color: var(--text); margin-bottom: 0.75rem; }
+  h3 { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 0.5rem; }
+  p { margin-bottom: 0.75rem; color: var(--gray-text); }
+  p:last-child { margin-bottom: 0; }
+
+  .step-label {
+    font-size: 11px; font-weight: 600; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--purple); margin-bottom: 0.25rem;
+  }
+  .step-label.teal { color: var(--teal); }
+  .step-label.coral { color: var(--coral); }
+
+  .guide-q {
+    display: flex; align-items: flex-start; gap: 8px;
+    font-size: 13px; color: var(--teal-dark); margin-bottom: 0.4rem;
+    font-style: italic;
+  }
+  .guide-q::before { content: '›'; color: var(--teal); font-style: normal; font-weight: 600; flex-shrink: 0; margin-top: 1px; }
+
+  .example-block {
+    background: var(--gray-bg); border-left: 3px solid var(--gray-border);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    padding: 0.75rem 1rem; margin: 0.75rem 0;
+    font-size: 13px; color: var(--text-light); font-style: italic;
+  }
+  .example-block strong { color: var(--gray-text); font-style: normal; }
+
+  /* FORMS */
+  label { display: block; font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 0.35rem; }
+  textarea {
+    width: 100%; border: 1px solid var(--gray-border); border-radius: var(--radius-sm);
+    padding: 10px 12px; font-size: 14px; font-family: inherit; resize: vertical;
+    color: var(--text); background: var(--white); line-height: 1.55;
+    transition: border-color 0.15s;
+  }
+  textarea:focus { outline: none; border-color: var(--purple); box-shadow: 0 0 0 3px rgba(83,74,183,0.12); }
+  input[type="text"], input[type="email"] {
+    width: 100%; border: 1px solid var(--gray-border); border-radius: var(--radius-sm);
+    padding: 9px 12px; font-size: 14px; font-family: inherit; color: var(--text);
+    background: var(--white); transition: border-color 0.15s;
+  }
+  input:focus { outline: none; border-color: var(--purple); box-shadow: 0 0 0 3px rgba(83,74,183,0.12); }
+  select {
+    width: 100%; border: 1px solid var(--gray-border); border-radius: var(--radius-sm);
+    padding: 9px 12px; font-size: 14px; font-family: inherit; color: var(--text); background: var(--white);
+  }
+  select:focus { outline: none; border-color: var(--purple); }
+  .field { margin-bottom: 1.1rem; }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.1rem; }
+  .field-hint { font-size: 12px; color: var(--text-light); margin-top: 0.25rem; }
+
+  /* COMPONENT ROWS */
+  .component-row {
+    border: 1px solid var(--gray-border); border-radius: var(--radius-sm);
+    overflow: hidden; margin-bottom: 0.75rem;
+  }
+  .component-header {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px; cursor: pointer; background: var(--white);
+    border-bottom: 1px solid transparent; transition: background 0.1s;
+  }
+  .component-header:hover { background: var(--gray-bg); }
+  .component-header.open { background: var(--purple-light); border-bottom-color: var(--purple-mid); }
+  .comp-badge {
+    width: 24px; height: 24px; border-radius: 50%; background: var(--purple);
+    color: white; font-size: 11px; font-weight: 600;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .comp-name { font-size: 13px; font-weight: 600; color: var(--text); }
+  .comp-hint { font-size: 12px; color: var(--text-light); margin-left: auto; }
+  .comp-chevron { color: var(--text-light); font-size: 12px; margin-left: 4px; transition: transform 0.2s; }
+  .component-header.open .comp-chevron { transform: rotate(180deg); }
+  .component-body { display: none; padding: 1rem 1rem 0.5rem; background: var(--white); }
+  .component-body.open { display: block; }
+
+  /* BUTTONS */
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 10px 20px; border-radius: var(--radius-sm); font-size: 14px; font-weight: 500;
+    cursor: pointer; transition: all 0.15s; border: none; font-family: inherit;
+  }
+  .btn-primary { background: var(--purple); color: white; }
+  .btn-primary:hover { background: var(--purple-dark); }
+  .btn-secondary { background: var(--white); color: var(--purple); border: 1px solid var(--purple-mid); }
+  .btn-secondary:hover { background: var(--purple-light); }
+  .btn-teal { background: var(--teal); color: white; }
+  .btn-teal:hover { background: var(--teal-dark); }
+  .btn-ghost { background: transparent; color: var(--gray-text); border: 1px solid var(--gray-border); }
+  .btn-ghost:hover { background: var(--gray-bg); }
+  .btn-sm { padding: 7px 14px; font-size: 13px; }
+  .btn-row { display: flex; gap: 0.75rem; align-items: center; margin-top: 1.5rem; flex-wrap: wrap; }
+  .btn-row .spacer { flex: 1; }
+
+  /* POINTS BREAKDOWN */
+  .pts-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 1rem 0; }
+  .pts-card {
+    background: var(--white); border: 1px solid var(--gray-border);
+    border-radius: var(--radius-sm); padding: 14px; text-align: center;
+  }
+  .pts-number { font-size: 28px; font-weight: 700; color: var(--purple); line-height: 1; }
+  .pts-label { font-size: 12px; color: var(--text-light); margin-top: 4px; line-height: 1.3; }
+  .pts-card.teal .pts-number { color: var(--teal); }
+  .pts-card.coral .pts-number { color: var(--coral); }
+
+  /* PEER FEEDBACK */
+  .peer-card {
+    border: 2px solid var(--teal-mid); border-radius: var(--radius);
+    overflow: hidden; margin-bottom: 1.25rem;
+  }
+  .peer-card-header {
+    background: var(--teal); color: white; padding: 12px 16px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .peer-card-header h3 { color: white; margin: 0; font-size: 14px; }
+  .peer-card-header .pts-badge {
+    margin-left: auto; background: rgba(255,255,255,0.2);
+    padding: 2px 10px; border-radius: 20px; font-size: 12px;
+  }
+  .peer-card-body { padding: 1.25rem; background: var(--white); }
+
+  .mutual-banner {
+    background: linear-gradient(135deg, var(--purple-light) 0%, var(--teal-light) 100%);
+    border: 1px solid var(--purple-mid); border-radius: var(--radius);
+    padding: 1.25rem 1.5rem; margin-bottom: 1.5rem;
+    display: flex; align-items: flex-start; gap: 14px;
+  }
+  .mutual-icon {
+    width: 36px; height: 36px; border-radius: 50%; background: var(--purple);
+    color: white; display: flex; align-items: center; justify-content: center;
+    font-size: 16px; flex-shrink: 0;
+  }
+  .mutual-text h3 { color: var(--purple-dark); margin-bottom: 4px; }
+  .mutual-text p { color: var(--purple-dark); font-size: 13px; margin: 0; }
+
+  .feedback-prompt {
+    background: var(--teal-light); border-left: 3px solid var(--teal);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    padding: 10px 14px; margin-bottom: 0.75rem;
+    font-size: 13px; color: var(--teal-dark); font-style: italic;
+  }
+
+  .values-strip {
+    display: flex; gap: 8px; flex-wrap: wrap; margin: 1rem 0;
+  }
+  .value-tag {
+    padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 500;
+    background: var(--purple-light); color: var(--purple-dark);
+    border: 1px solid var(--purple-mid);
+  }
+  .value-tag.teal { background: var(--teal-light); color: var(--teal-dark); border-color: var(--teal-mid); }
+  .value-tag.coral { background: var(--coral-light); color: #712B13; border-color: var(--coral-mid); }
+
+  /* SECTION DIVIDER */
+  .section-divider {
+    display: flex; align-items: center; gap: 12px; margin: 1.5rem 0;
+  }
+  .section-divider hr { flex: 1; border: none; border-top: 1px solid var(--gray-border); }
+  .section-divider span { font-size: 12px; color: var(--text-light); white-space: nowrap; }
+
+  /* CHECKLIST */
+  .checklist { list-style: none; }
+  .checklist li {
+    display: flex; gap: 10px; align-items: flex-start;
+    padding: 8px 0; border-bottom: 1px solid var(--gray-border);
+    font-size: 14px; color: var(--gray-text);
+  }
+  .checklist li:last-child { border-bottom: none; }
+  .check-icon { color: var(--teal); font-size: 14px; flex-shrink: 0; margin-top: 2px; }
+
+  /* SUBMIT BLOCK */
+  .submit-block {
+    background: var(--purple); border-radius: var(--radius);
+    padding: 2rem; text-align: center; color: white;
+  }
+  .submit-block h2 { color: white; font-size: 20px; margin-bottom: 0.5rem; }
+  .submit-block p { color: rgba(255,255,255,0.8); margin-bottom: 1.25rem; }
+  .submit-block .btn-white { background: white; color: var(--purple); font-weight: 600; }
+  .submit-block .btn-white:hover { background: var(--purple-light); }
+
+  /* TOAST */
+  .toast {
+    position: fixed; bottom: 1.5rem; right: 1.5rem;
+    background: var(--teal-dark); color: white; padding: 12px 18px;
+    border-radius: var(--radius); font-size: 13px; font-weight: 500;
+    opacity: 0; transform: translateY(8px); transition: all 0.3s;
+    z-index: 1000; pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* DIVIDER */
+  hr.divider { border: none; border-top: 1px solid var(--gray-border); margin: 1.5rem 0; }
+
+  /* OVERVIEW grid */
+  .overview-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1rem 0; }
+  @media (max-width: 600px) {
+    .overview-grid, .pts-grid, .field-row { grid-template-columns: 1fr; }
+    .container { padding: 1.25rem 1rem 3rem; }
+  }
+
+  .highlight-quote {
+    border-left: 3px solid var(--teal); padding: 10px 16px;
+    font-style: italic; color: var(--teal-dark); font-size: 14px;
+    background: var(--teal-light); border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    margin: 1rem 0;
+  }
+
+  .peer-exchange {
+    background: var(--gray-bg); border: 1px solid var(--gray-border);
+    border-radius: var(--radius); padding: 1.25rem; margin-bottom: 1rem;
+  }
+  .peer-role { font-size: 11px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.07em; color: var(--text-light); margin-bottom: 6px; }
+  .peer-role.giving { color: var(--teal-dark); }
+  .peer-role.receiving { color: var(--coral); }
+
+  .sub-note { font-size: 12px; color: var(--text-light); font-style: italic; margin-top: 6px; }
+
+  .tag-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 1rem; }
+  .tag { font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 20px;
+    background: var(--gray-bg); color: var(--gray-text); border: 1px solid var(--gray-border); }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <div>
+    <div class="top-bar-course">EDIS 2022</div>
+    <div class="top-bar-title">Final Project — Wellness &amp; SEL Workshop</div>
+  </div>
+  <div class="pts-pill">
+    <div class="pts-dot"></div>
+    <span id="total-pts">0 / 50 pts</span>
+  </div>
+</div>
+
+<div class="progress-rail">
+  <div class="progress-steps">
+    <button class="ps active" onclick="goTo(0)">
+      <span class="ps-num"><span class="ps-num-inner">1</span><span class="ps-check">✓</span></span>
+      Overview
+    </button>
+    <button class="ps" onclick="goTo(1)">
+      <span class="ps-num"><span class="ps-num-inner">2</span><span class="ps-check">✓</span></span>
+      Visioning (Steps 1–5)
+    </button>
+    <button class="ps" onclick="goTo(2)">
+      <span class="ps-num"><span class="ps-num-inner">3</span><span class="ps-check">✓</span></span>
+      Visioning (Steps 6–9)
+    </button>
+    <button class="ps" onclick="goTo(3)">
+      <span class="ps-num"><span class="ps-num-inner">4</span><span class="ps-check">✓</span></span>
+      Lesson Plan
+    </button>
+    <button class="ps" onclick="goTo(4)">
+      <span class="ps-num"><span class="ps-num-inner">5</span><span class="ps-check">✓</span></span>
+      Peer Feedback
+    </button>
+    <button class="ps" onclick="goTo(5)">
+      <span class="ps-num"><span class="ps-num-inner">6</span><span class="ps-check">✓</span></span>
+      Submit &amp; Reflect
+    </button>
+  </div>
+</div>
+
+<!-- PAGE 0: OVERVIEW -->
+<div class="page active" id="page-0">
+<div class="container">
+
+  <div style="margin-bottom:1.5rem;">
+    <div class="step-label">Welcome</div>
+    <h1>Your Final Project</h1>
+    <p>This project is an invitation — to bring everything you've learned this semester into a single, living experience you design, lead, and reflect on. You'll plan a 30 or 60-minute Wellness &amp; SEL Workshop, share it with a peer for honest and loving feedback, and then bring it to your community.</p>
+  </div>
+
+  <div class="pts-grid">
+    <div class="pts-card">
+      <div class="pts-number">15</div>
+      <div class="pts-label">9-Step visioning &amp; lesson plan</div>
+    </div>
+    <div class="pts-card teal">
+      <div class="pts-number">20</div>
+      <div class="pts-label">Peer feedback — given &amp; received</div>
+    </div>
+    <div class="pts-card coral">
+      <div class="pts-number">15</div>
+      <div class="pts-label">Implementation reflection</div>
+    </div>
+  </div>
+
+  <div class="mutual-banner">
+    <div class="mutual-icon">♡</div>
+    <div class="mutual-text">
+      <h3>Peer feedback is a shared experience</h3>
+      <p>You and your peer both earn points for this exchange — not just for giving feedback, but for how you give it and how you receive it. This is practice in the same skills you'll bring to your workshop: making space, being present, speaking honestly with love.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>What you'll do, in order</h2>
+    <ul class="checklist">
+      <li><span class="check-icon">○</span> Complete the 9-step visioning process — clarify your audience, theme, and intentions</li>
+      <li><span class="check-icon">○</span> Build your full lesson plan using the SEL*F Wellness Class Arc</li>
+      <li><span class="check-icon">○</span> Submit your draft and enter the peer feedback exchange</li>
+      <li><span class="check-icon">○</span> Give your peer specific, honest, loving feedback — responding to their questions</li>
+      <li><span class="check-icon">○</span> Receive your peer's feedback and respond with openness</li>
+      <li><span class="check-icon">○</span> Implement your workshop with your community</li>
+      <li><span class="check-icon">○</span> Write your implementation reflection — due May 8</li>
+    </ul>
+  </div>
+
+  <div class="card card-purple">
+    <h2>A note on this work</h2>
+    <p>The 9-step visioning process isn't bureaucratic box-checking. It's the same intentional practice you've been building all semester — start with why, name what you want, plan how to get there. Your workshop will be better for it, and so will you.</p>
+    <div class="highlight-quote">
+      "In Breathe for Beginnings, we reflect on and clarify our intentions in order to create a vision for our well-being and guide our transformation."
+    </div>
+    <p style="margin:0;">That starts here.</p>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-primary" onclick="goTo(1)">Begin visioning →</button>
+  </div>
+
+</div>
+</div>
+
+<!-- PAGE 1: VISIONING 1-5 -->
+<div class="page" id="page-1">
+<div class="container">
+
+  <div class="step-label">Part One — Visioning</div>
+  <h1>9-Step Visioning Process</h1>
+  <p>Work through each step below. These questions are designed to help you think deeply, not to be answered quickly. Give yourself the space to sit with them.</p>
+
+  <hr class="divider">
+
+  <!-- Step 1 -->
+  <div class="card">
+    <div class="step-label">Step 1</div>
+    <h2>Audience — Who am I facilitating for?</h2>
+    <p>Identify the community or group of people you want to design your workshop for.</p>
+    <div class="guide-q">Which community or group of people do I want to design my workshop for?</div>
+    <div class="guide-q">Who do I want in the room?</div>
+    <div class="guide-q">How many people do I hope to have in attendance?</div>
+    <hr class="divider">
+    <div class="field">
+      <label>The community or group I want to facilitate:</label>
+      <textarea rows="3" id="s1-audience" placeholder="Describe who will be in the room — age, grade level, context, what you know about them…"></textarea>
+    </div>
+    <div class="field-row">
+      <div class="field" style="margin:0">
+        <label>Setting</label>
+        <input type="text" id="s1-setting" placeholder="e.g., elementary classroom, school gym, community center">
+      </div>
+      <div class="field" style="margin:0">
+        <label>Intended number of participants</label>
+        <input type="text" id="s1-participants" placeholder="e.g., ~22 students">
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 2 -->
+  <div class="card">
+    <div class="step-label">Step 2</div>
+    <h2>Theme — What is the theme of my workshop?</h2>
+    <div class="example-block">
+      <strong>Examples:</strong> Breathe for Beginnings · Breathe for Gratitude · Breathe for Compassion · Teacher Well-being · a specific CASEL competency like Social Awareness or Self-Management
+    </div>
+    <div class="field">
+      <label>My theme is:</label>
+      <input type="text" id="s2-theme" placeholder="e.g., Breathe for Compassion — Vulnerably Opening Our Hearts">
+    </div>
+    <div class="field">
+      <label>Why this theme for this community, at this time?</label>
+      <textarea rows="3" id="s2-why" placeholder="What drew you to this theme? What does this group need? What do you want to explore with them?"></textarea>
+    </div>
+  </div>
+
+  <!-- Step 3 -->
+  <div class="card">
+    <div class="step-label">Step 3</div>
+    <h2>Learning objectives — What will participants learn?</h2>
+    <p>Write 3–5 learning objectives. Connect them to CASEL competencies or VA SE SOLs where relevant.</p>
+    <div class="guide-q">What do I want my participants to learn?</div>
+    <div class="guide-q">What do I want them to take away from this experience?</div>
+    <div class="guide-q">What do I want them to be able to integrate into their lives when it's over?</div>
+    <div class="example-block">
+      <strong>Examples (Theme: Gratitude):</strong><br>
+      Participants will understand the research and benefits of self-acknowledgment<br>
+      Participants will experience the benefits of giving and receiving gratitude<br>
+      Participants will feel equipped to share gratitude with their students daily
+    </div>
+    <div class="field">
+      <label>Participants will be able to: (objective 1)</label>
+      <textarea rows="2" id="s3-obj1" placeholder="…"></textarea>
+    </div>
+    <div class="field">
+      <label>Participants will be able to: (objective 2)</label>
+      <textarea rows="2" id="s3-obj2" placeholder="…"></textarea>
+    </div>
+    <div class="field">
+      <label>Participants will be able to: (objective 3)</label>
+      <textarea rows="2" id="s3-obj3" placeholder="…"></textarea>
+    </div>
+    <div class="field">
+      <label>Participants will be able to: (objective 4, optional)</label>
+      <textarea rows="2" id="s3-obj4" placeholder="…"></textarea>
+    </div>
+    <div class="field">
+      <label>Participants will be able to: (objective 5, optional)</label>
+      <textarea rows="2" id="s3-obj5" placeholder="…"></textarea>
+    </div>
+    <div class="tag-row">
+      <span class="tag">Learning for Justice Social Justice Standards</span>
+      <span class="tag">VA SE SOLs (on Canvas)</span>
+      <span class="tag">CASEL 5 Competencies</span>
+    </div>
+  </div>
+
+  <!-- Step 4 -->
+  <div class="card">
+    <div class="step-label">Step 4</div>
+    <h2>Context &amp; key points — What context do you need to set?</h2>
+    <p>Write 3–5 key points you'll draw on to ground students in your theme. These are ideas you'll return to throughout the workshop.</p>
+    <div class="guide-q">What context helps students connect to and embody the theme?</div>
+    <div class="guide-q">What key points will I keep coming back to?</div>
+    <div class="guide-q">How can I frame this workshop clearly so students feel held?</div>
+    <div class="field">
+      <label>Key point 1</label>
+      <textarea rows="2" id="s4-kp1" placeholder="…"></textarea>
+    </div>
+    <div class="field">
+      <label>Key point 2</label>
+      <textarea rows="2" id="s4-kp2" placeholder="…"></textarea>
+    </div>
+    <div class="field">
+      <label>Key point 3</label>
+      <textarea rows="2" id="s4-kp3" placeholder="…"></textarea>
+    </div>
+    <div class="field">
+      <label>Key point 4 (optional)</label>
+      <textarea rows="2" id="s4-kp4" placeholder="…"></textarea>
+    </div>
+  </div>
+
+  <!-- Step 5 -->
+  <div class="card">
+    <div class="step-label">Step 5</div>
+    <h2>Pedagogical practices — Which SEL*F strategies will I include?</h2>
+    <p>Select at least one strategy per component. Reference the Breathe for Change SEL*F Class Planner for the full strategy library organized by CASEL competency.</p>
+    <div class="example-block">
+      <strong>Examples:</strong> Settle In: 3 Collective Breaths · Breath Awareness: Breath of Joy · Mindful Movement: Sun Dance · Community Connection: Mindful Listening · Focus: Loving Kindness · Creative Expression: Hopes N' Dreams · Relaxation: Grateful for Me · Closing: Appreciation Circle
+    </div>
+
+    <div id="s5-components">
+      <div class="field"><label>Component 1 — Settle In:</label><input type="text" id="s5-c1" placeholder="Strategy name"></div>
+      <div class="field"><label>Component 2 — Breath Awareness:</label><input type="text" id="s5-c2" placeholder="Strategy name"></div>
+      <div class="field"><label>Component 3 — Mindful Movement:</label><input type="text" id="s5-c3" placeholder="Strategy name"></div>
+      <div class="field"><label>Component 4 — Community Connection:</label><input type="text" id="s5-c4" placeholder="Strategy name(s) — include subcategory (4a, 4b, or 4c)"></div>
+      <div class="field"><label>Component 5 — Focus:</label><input type="text" id="s5-c5" placeholder="Strategy name"></div>
+      <div class="field"><label>Component 6 — Creative Expression:</label><input type="text" id="s5-c6" placeholder="Strategy name"></div>
+      <div class="field"><label>Component 7 — Relaxation:</label><input type="text" id="s5-c7" placeholder="Strategy name"></div>
+      <div class="field"><label>Component 8 — Closing:</label><input type="text" id="s5-c8" placeholder="Strategy name"></div>
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-ghost" onclick="goTo(0)">← Back</button>
+    <div class="spacer"></div>
+    <button class="btn btn-primary" onclick="savePage(1); goTo(2)">Save &amp; continue →</button>
+  </div>
+
+</div>
+</div>
+
+<!-- PAGE 2: VISIONING 6-9 -->
+<div class="page" id="page-2">
+<div class="container">
+
+  <div class="step-label">Part One — Visioning, continued</div>
+  <h1>Steps 6–9</h1>
+
+  <!-- Step 6 -->
+  <div class="card">
+    <div class="step-label">Step 6</div>
+    <h2>Theme alignment — How will I bring the theme alive in each strategy?</h2>
+    <p>Describe how you'll differentiate each strategy to carry your theme throughout — what language, imagery, or framing will thread it all together?</p>
+    <div class="guide-q">How can I adapt each SEL*F strategy so it speaks to my specific theme?</div>
+    <div class="guide-q">What cues or language will bring students back to the theme?</div>
+    <div class="example-block">
+      <strong>Example (Theme: Compassion):</strong><br>
+      Settle In: "I'll invite them to breathe love in and exhale kindness out."<br>
+      Community Connection / Mindful Listening: "I'll use the prompt: What does it feel like when someone truly sees you?"
+    </div>
+    <div class="field"><label>Component 1 — Settle In:</label><textarea rows="2" id="s6-c1" placeholder="How will you weave the theme into this component?"></textarea></div>
+    <div class="field"><label>Component 2 — Breath Awareness:</label><textarea rows="2" id="s6-c2" placeholder="…"></textarea></div>
+    <div class="field"><label>Component 3 — Mindful Movement:</label><textarea rows="2" id="s6-c3" placeholder="…"></textarea></div>
+    <div class="field"><label>Component 4 — Community Connection:</label><textarea rows="2" id="s6-c4" placeholder="…"></textarea></div>
+    <div class="field"><label>Component 5 — Focus:</label><textarea rows="2" id="s6-c5" placeholder="…"></textarea></div>
+    <div class="field"><label>Component 6 — Creative Expression:</label><textarea rows="2" id="s6-c6" placeholder="…"></textarea></div>
+    <div class="field"><label>Component 7 — Relaxation:</label><textarea rows="2" id="s6-c7" placeholder="…"></textarea></div>
+    <div class="field"><label>Component 8 — Closing:</label><textarea rows="2" id="s6-c8" placeholder="…"></textarea></div>
+  </div>
+
+  <!-- Step 7 -->
+  <div class="card">
+    <div class="step-label">Step 7</div>
+    <h2>Integration — How will participants carry this into their lives?</h2>
+    <p>Write 2–3 concrete ways you'll empower participants to continue building on what they experienced after the workshop ends.</p>
+    <div class="guide-q">What tangible practices or tools can I offer for them to take home?</div>
+    <div class="guide-q">What simple daily or weekly habit could deepen their exploration?</div>
+    <div class="example-block">
+      <strong>Examples (Theme: Gratitude):</strong><br>
+      I'll invite participants to start a daily gratitude journal — 3 things each morning or evening.<br>
+      I'll encourage participants to tell one person they care about each day why they're grateful for them.
+    </div>
+    <div class="field"><label>Integration idea 1</label><textarea rows="2" id="s7-i1" placeholder="…"></textarea></div>
+    <div class="field"><label>Integration idea 2</label><textarea rows="2" id="s7-i2" placeholder="…"></textarea></div>
+    <div class="field"><label>Integration idea 3 (optional)</label><textarea rows="2" id="s7-i3" placeholder="…"></textarea></div>
+  </div>
+
+  <!-- Step 8 -->
+  <div class="card">
+    <div class="step-label">Step 8</div>
+    <h2>Ongoing engagement — How will participants stay connected to wellness beyond this workshop?</h2>
+    <div class="guide-q">What additional experiences will I offer?</div>
+    <div class="guide-q">How will I continue to step into leadership to foster well-being in this community?</div>
+    <div class="example-block">
+      <strong>Examples:</strong><br>
+      I'll lead a weekly wellness class for staff on Thursdays after school.<br>
+      I'll facilitate a Mindful Minute over the intercom at the start of every school day.
+    </div>
+    <div class="field"><label>Ongoing engagement idea 1</label><textarea rows="2" id="s8-e1" placeholder="…"></textarea></div>
+    <div class="field"><label>Ongoing engagement idea 2</label><textarea rows="2" id="s8-e2" placeholder="…"></textarea></div>
+    <div class="field"><label>Ongoing engagement idea 3 (optional)</label><textarea rows="2" id="s8-e3" placeholder="…"></textarea></div>
+  </div>
+
+  <!-- Step 9 -->
+  <div class="card">
+    <div class="step-label">Step 9</div>
+    <h2>Long-term success — How will this set you up as a wellness facilitator?</h2>
+    <div class="guide-q">How will this workshop build my confidence as a leader?</div>
+    <div class="guide-q">How will it help me develop rapport and strengthen relationships with my community?</div>
+    <div class="guide-q">What new opportunities might open up?</div>
+    <div class="example-block">
+      <strong>Examples:</strong><br>
+      This workshop puts me in the stretch zone — being vulnerable in front of colleagues will support my growth.<br>
+      This workshop will give decision-makers in my community visibility into the practices I've learned this semester.
+    </div>
+    <div class="field"><label>Long-term success reflection 1</label><textarea rows="2" id="s9-l1" placeholder="…"></textarea></div>
+    <div class="field"><label>Long-term success reflection 2</label><textarea rows="2" id="s9-l2" placeholder="…"></textarea></div>
+    <div class="field"><label>Long-term success reflection 3 (optional)</label><textarea rows="2" id="s9-l3" placeholder="…"></textarea></div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-ghost" onclick="goTo(1)">← Back</button>
+    <div class="spacer"></div>
+    <button class="btn btn-primary" onclick="savePage(2); goTo(3)">Save &amp; build lesson plan →</button>
+  </div>
+
+</div>
+</div>
+
+<!-- PAGE 3: LESSON PLAN -->
+<div class="page" id="page-3">
+<div class="container">
+
+  <div class="step-label">Part Two</div>
+  <h1>Lesson Plan</h1>
+  <p>Build your full 30 or 60-minute Wellness &amp; SEL Workshop. Expand each component below and fill in the step-by-step description. Every component should echo your theme.</p>
+
+  <div class="card">
+    <h2>Overview</h2>
+    <div class="field-row">
+      <div class="field" style="margin:0"><label>Theme</label><input type="text" id="lp-theme" placeholder="From Step 2"></div>
+      <div class="field" style="margin:0"><label>Audience</label><input type="text" id="lp-audience" placeholder="From Step 1"></div>
+    </div>
+    <div class="field-row" style="margin-top:1rem">
+      <div class="field" style="margin:0"><label>Grade level(s)</label><input type="text" id="lp-grade" placeholder="e.g., 4th–5th grade"></div>
+      <div class="field" style="margin:0">
+        <label>Duration</label>
+        <select id="lp-duration">
+          <option value="">Select…</option>
+          <option>30 minutes</option>
+          <option>45 minutes</option>
+          <option>60 minutes</option>
+        </select>
+      </div>
+    </div>
+    <div class="field" style="margin-top:1rem"><label>Materials needed</label><input type="text" id="lp-materials" placeholder="e.g., mats, chime, journals, music"></div>
+    <div class="field"><label>Additional notes</label><textarea rows="2" id="lp-notes" placeholder="Anything important about the context, space, or adaptations needed…"></textarea></div>
+  </div>
+
+  <h2 style="margin-bottom:0.75rem">Lesson Plan Components</h2>
+  <p>Open each component. The header will turn purple when expanded. Include: the activity name, how long, the purpose, and step-by-step instructions.</p>
+
+  <div id="lp-components">
+
+    <div class="component-row">
+      <div class="component-header" onclick="toggleComp(this)">
+        <div class="comp-badge">W</div>
+        <div class="comp-name">Welcome &amp; Opening</div>
+        <div class="comp-hint">~2–3 min</div>
+        <div class="comp-chevron">▼</div>
+      </div>
+      <div class="component-body">
+        <div class="field"><label>How you'll welcome participants and introduce the theme</label><textarea rows="4" id="lp-welcome" placeholder="Describe your opening — how will students arrive, what tone will you set, how will you introduce the theme?"></textarea></div>
+      </div>
+    </div>
+
+    <div class="component-row">
+      <div class="component-header" onclick="toggleComp(this)">
+        <div class="comp-badge" style="background:var(--teal)">1</div>
+        <div class="comp-name">Component 1: Settle In</div>
+        <div class="comp-hint">~3–4 min</div>
+        <div class="comp-chevron">▼</div>
+      </div>
+      <div class="component-body">
+        <div class="field-row">
+          <div class="field" style="margin:0"><label>Activity name</label><input type="text" id="lp-c1-name" placeholder="e.g., 3 Collective Breaths"></div>
+          <div class="field" style="margin:0"><label>Time &amp; purpose</label><input type="text" id="lp-c1-time" placeholder="e.g., 3 min — center the group"></div>
+        </div>
+        <div class="field" style="margin-top:0.75rem"><label>Step-by-step description</label><textarea rows="5" id="lp-c1-steps" placeholder="Step 1. …&#10;Step 2. …&#10;Step 3. …"></textarea></div>
+      </div>
+    </div>
+
+    <div class="component-row">
+      <div class="component-header" onclick="toggleComp(this)">
+        <div class="comp-badge" style="background:var(--teal)">2</div>
+        <div class="comp-name">Component 2: Breath Awareness</div>
+        <div class="comp-hint">~3–4 min</div>
+        <div class="comp-chevron">▼</div>
+      </div>
+      <div class="component-body">
+        <div class="field-row">
+          <div class="field" style="margin:0"><label>Activity name</label><input type="text" id="lp-c2-name" placeholder="e.g., Flower Breathing"></div>
+          <div class="field" style="margin:0"><label>Time &amp; purpose</label><input type="text" id="lp-c2-time" placeholder="e.g., 3 min — connect breath to emotion"></div>
+        </div>
+        <div class="field" style="margin-top:0.75rem"><label>Step-by-step description</label><textarea rows="5" id="lp-c2-steps" placeholder="Step 1. …&#10;Step 2. …&#10;Step 3. …"></textarea></div>
+      </div>
+    </div>
+
+    <div class="component-row">
+      <div class="component-header" onclick="toggleComp(this)">
+        <div class="comp-badge" style="background:var(--teal)">3</div>
+        <div class="comp-name">Component 3: Mindful Movement</div>
+        <div class="comp-hint">~4–10 min</div>
+        <div class="comp-chevron">▼</div>
+      </div>
+      <div class="component-body">
+        <div class="field-row">
+          <div class="field" style="margin:0"><label>Activity name</label><input type="text" id="lp-c3-name" placeholder="e.g., Peaceful Warrior Practice"></div>
+          <div class="field" style="margin:0"><label>Time &amp; purpose</label><input type="text" id="lp-c3-time" placeholder="e.g., 7 min — build mind-body connection"></div>
+        </div>
+        <div class="field" style="margin-top:0.75rem"><label>Step-by-step description</label><textarea rows="5" id="lp-c3-steps" placeholder="Step 1. …&#10;Step 2. …&#10;Step 3. …"></textarea></div>
+      </div>
+    </div>
+
+    <div class="component-row">
+      <div class="component-header" onclick="toggleComp(this)">
+        <div class="comp-badge" style="background:var(--teal)">4</div>
+        <div class="comp-name">Component 4: Community Connection</div>
+        <div class="comp-hint">~5–15 min — choose 1–2 subcategories</div>
+        <div class="comp-chevron">▼</div>
+      </div>
+      <div class="component-body">
+        <div class="field"><label>Which subcategory or subcategories?</label>
+          <select id="lp-c4-sub" style="margin-bottom:0.75rem">
+            <option value="">Select subcategory…</option>
+            <option>4a — Partner Mindful Movement</option>
+            <option>4b — Community Mindful Movement</option>
+            <option>4c — Community Building</option>
+            <option>4a + 4c</option>
+            <option>4a + 4b</option>
+            <option>4b + 4c</option>
+            <option>All three</option>
+          </select>
+        </div>
+        <div class="field-row">
+          <div class="field" style="margin:0"><label>Activity name(s)</label><input type="text" id="lp-c4-name" placeholder="e.g., Partner Pack + Giving Gratitude"></div>
+          <div class="field" style="margin:0"><label>Time &amp; purpose</label><input type="text" id="lp-c4-time" placeholder="e.g., 7 min — build trust and connection"></div>
+        </div>
+        <div class="field" style="margin-top:0.75rem"><label>Step-by-step description</label><textarea rows="6" id="lp-c4-steps" placeholder="Step 1. …&#10;Step 2. …&#10;Step 3. …"></textarea></div>
+      </div>
+    </div>
+
+    <div class="component-row">
+      <div class="component-header" onclick="toggleComp(this)">
+        <div class="comp-badge" style="background:var(--teal)">5</div>
+        <div class="comp-name">Component 5: Focus</div>
+        <div class="comp-hint">~3–7 min</div>
+        <div class="comp-chevron">▼</div>
+      </div>
+      <div class="component-body">
+        <div class="field-row">
+          <div class="field" style="margin:0"><label>Activity name</label><input type="text" id="lp-c5-name" placeholder="e.g., Loving Kindness Meditation"></div>
+          <div class="field" style="margin:0"><label>Time &amp; purpose</label><input type="text" id="lp-c5-time" placeholder="e.g., 5 min — cultivate inner peace"></div>
+        </div>
+        <div class="field" style="margin-top:0.75rem"><label>Step-by-step description</label><textarea rows="5" id="lp-c5-steps" placeholder="Step 1. …&#10;Step 2. …&#10;Step 3. …"></textarea></div>
+      </div>
+    </div>
+
+    <div class="component-row">
+      <div class="component-header" onclick="toggleComp(this)">
+        <div class="comp-badge" style="background:var(--teal)">6</div>
+        <div class="comp-name">Component 6: Creative Expression</div>
+        <div class="comp-hint">~5–10 min</div>
+        <div class="comp-chevron">▼</div>
+      </div>
+      <div class="component-body">
+        <div class="field-row">
+          <div class="field" style="margin:0"><label>Activity name</label><input type="text" id="lp-c6-name" placeholder="e.g., Feeling Flow Journaling"></div>
+          <div class="field" style="margin:0"><label>Time &amp; purpose</label><input type="text" id="lp-c6-time" placeholder="e.g., 6 min — process and reflect"></div>
+        </div>
+        <div class="field" style="margin-top:0.75rem"><label>Step-by-step description</label><textarea rows="5" id="lp-c6-steps" placeholder="Step 1. …&#10;Step 2. …&#10;Step 3. …"></textarea></div>
+      </div>
+    </div>
+
+    <div class="component-row">
+      <div class="component-header" onclick="toggleComp(this)">
+        <div class="comp-badge" style="background:var(--teal)">7</div>
+        <div class="comp-name">Component 7: Relaxation</div>
+        <div class="comp-hint">~3–7 min</div>
+        <div class="comp-chevron">▼</div>
+      </div>
+      <div class="component-body">
+        <div class="field-row">
+          <div class="field" style="margin:0"><label>Activity name</label><input type="text" id="lp-c7-name" placeholder="e.g., Peaceful Place"></div>
+          <div class="field" style="margin:0"><label>Time &amp; purpose</label><input type="text" id="lp-c7-time" placeholder="e.g., 5 min — rest and integrate"></div>
+        </div>
+        <div class="field" style="margin-top:0.75rem"><label>Step-by-step description</label><textarea rows="5" id="lp-c7-steps" placeholder="Step 1. …&#10;Step 2. …&#10;Step 3. …"></textarea></div>
+      </div>
+    </div>
+
+    <div class="component-row">
+      <div class="component-header" onclick="toggleComp(this)">
+        <div class="comp-badge" style="background:var(--teal)">8</div>
+        <div class="comp-name">Component 8: Closing</div>
+        <div class="comp-hint">~2–5 min</div>
+        <div class="comp-chevron">▼</div>
+      </div>
+      <div class="component-body">
+        <div class="field-row">
+          <div class="field" style="margin:0"><label>Activity name</label><input type="text" id="lp-c8-name" placeholder="e.g., Two-Word Check In"></div>
+          <div class="field" style="margin:0"><label>Time &amp; purpose</label><input type="text" id="lp-c8-time" placeholder="e.g., 3 min — close with intention"></div>
+        </div>
+        <div class="field" style="margin-top:0.75rem"><label>Step-by-step description</label><textarea rows="5" id="lp-c8-steps" placeholder="Step 1. …&#10;Step 2. …&#10;Step 3. …"></textarea></div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-ghost" onclick="goTo(2)">← Back</button>
+    <div class="spacer"></div>
+    <button class="btn btn-primary" onclick="savePage(3); goTo(4)">Save &amp; go to peer feedback →</button>
+  </div>
+
+</div>
+</div>
+
+<!-- PAGE 4: PEER FEEDBACK -->
+<div class="page" id="page-4">
+<div class="container">
+
+  <div class="step-label">Part Three</div>
+  <h1>Peer Feedback Exchange</h1>
+
+  <div class="mutual-banner">
+    <div class="mutual-icon">⟳</div>
+    <div class="mutual-text">
+      <h3>This is a shared experience — and you both earn points for it</h3>
+      <p>You earn 10 points for the quality of feedback you give. Your peer earns 10 points for the same. You each earn 5 more points for how you receive and respond. Total: 20 points together — because learning to give and receive well is the skill.</p>
+    </div>
+  </div>
+
+  <div class="values-strip">
+    <span class="value-tag">give space</span>
+    <span class="value-tag teal">take space</span>
+    <span class="value-tag coral">honest with love</span>
+    <span class="value-tag">be specific</span>
+    <span class="value-tag teal">hold what's working</span>
+    <span class="value-tag coral">name what could grow</span>
+  </div>
+
+  <hr class="divider">
+  <h2>Part A — Your Questions for Your Peer</h2>
+  <p>Before your peer reads your plan, tell them where you want their eyes. This is you knowing what you need and asking for it — a skill in itself.</p>
+
+  <div class="card">
+    <p style="font-size:13px; color:var(--gray-text); margin-bottom:1rem;">Write 2–4 specific questions you want your peer to hold while reading your plan. Good questions invite real response — not "did it make sense?" but "when I introduce the theme in my opening, does the language feel genuine to a 4th grader?"</p>
+    <div class="field"><label>Question 1 — what I most need feedback on:</label><textarea rows="2" id="pf-q1" placeholder="e.g., Does my theme alignment feel consistent across all 8 components, or does it feel forced anywhere?"></textarea></div>
+    <div class="field"><label>Question 2</label><textarea rows="2" id="pf-q2" placeholder="e.g., Does my timing feel realistic for this age group?"></textarea></div>
+    <div class="field"><label>Question 3 (optional)</label><textarea rows="2" id="pf-q3" placeholder="e.g., Is there a component that feels underdeveloped?"></textarea></div>
+    <div class="field"><label>Question 4 (optional)</label><textarea rows="2" id="pf-q4" placeholder="…"></textarea></div>
+  </div>
+
+  <hr class="divider">
+  <h2>Part B — Feedback You're Giving Your Peer</h2>
+  <p>Read your peer's plan fully before you write anything. Sit with it. What lands? What do you notice? What would you want to know if this were your plan?</p>
+
+  <div class="card card-teal" style="margin-bottom:1.25rem">
+    <h3>How to give feedback that's honest and loving</h3>
+    <div class="highlight-quote" style="background:var(--teal-light); border-color:var(--teal); color:var(--teal-dark);">
+      "We can only teach what we truly embody." — If compassion is one of our class values, it shows up here too.
+    </div>
+    <p style="font-size:13px; margin-top:0.75rem; margin-bottom:0;">Be specific — name the exact moment, line, or choice you're responding to. Be honest — your peer trusted you with this, and vague encouragement doesn't help them grow. Be loving — lead with what's working before you name what could grow. And receive their gratitude or pushback with the same openness you want them to bring.</p>
+  </div>
+
+  <div class="peer-card">
+    <div class="peer-card-header">
+      <div style="width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,0.25);display:flex;align-items:center;justify-content:center;font-size:14px;">✦</div>
+      <h3>What's working — name it specifically</h3>
+      <div class="pts-badge">+5 pts</div>
+    </div>
+    <div class="peer-card-body">
+      <div class="feedback-prompt">What is your peer doing well? Be as concrete as possible — not "great job" but "your theme alignment in Component 4 is especially strong because…" or "your step-by-step for the Breath Awareness is genuinely teachable."</div>
+      <div class="field"><label>Response to their Question 1:</label><textarea rows="3" id="pf-r1" placeholder="Your peer asked: [their question 1]. I noticed…"></textarea></div>
+      <div class="field"><label>Response to their Question 2:</label><textarea rows="3" id="pf-r2" placeholder="Your peer asked: [their question 2]. I noticed…"></textarea></div>
+      <div class="field"><label>What landed — one thing you want to name that they may not see in themselves:</label><textarea rows="3" id="pf-strength" placeholder="Something genuinely specific that's working…"></textarea></div>
+    </div>
+  </div>
+
+  <div class="peer-card">
+    <div class="peer-card-header" style="background:var(--coral);">
+      <div style="width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;font-size:14px;">↗</div>
+      <h3>Where there's room to grow — name it clearly</h3>
+      <div class="pts-badge">+5 pts</div>
+    </div>
+    <div class="peer-card-body">
+      <div class="feedback-prompt">This is the harder gift. What would make this plan stronger? Name one or two places where you want to push your peer — not to be critical, but because you believe in what they're building. Vague feedback ("maybe add more detail") doesn't help. Specific feedback ("the step-by-step for your Closing has only two steps — I think you could add the actual language you'll use when you ring the chime") does.</div>
+      <div class="field"><label>One area to develop, named specifically:</label><textarea rows="3" id="pf-grow1" placeholder="I'd encourage you to look at [specific component or moment]… because…"></textarea></div>
+      <div class="field"><label>A second area, or a question to push their thinking (optional):</label><textarea rows="3" id="pf-grow2" placeholder="Have you considered… / I'm curious what would happen if…"></textarea></div>
+      <div class="field"><label>One question you're leaving them with:</label><textarea rows="2" id="pf-q-leave" placeholder="A question that might open something up for them…"></textarea></div>
+    </div>
+  </div>
+
+  <hr class="divider">
+  <h2>Part C — Receiving Your Peer's Feedback</h2>
+  <p>After your peer has shared their feedback with you, come back here. You don't have to agree with everything — but you do need to actually receive it.</p>
+
+  <div class="card card-amber">
+    <h3>On receiving</h3>
+    <p style="font-size:13px;">Receiving feedback well isn't the same as accepting all of it. It means: staying open before you defend. Sitting with what lands before you dismiss what stings. Noticing your reaction — and choosing your response rather than defaulting to it.</p>
+    <p style="font-size:13px; margin:0;">This is exactly the kind of responsive presence we hope to model for students.</p>
+  </div>
+
+  <div class="peer-exchange">
+    <div class="peer-role receiving">Receiving your peer's feedback</div>
+    <div class="field"><label>What in your peer's feedback landed — something that surprised you or clarified something?</label><textarea rows="3" id="pf-receive1" placeholder="I didn't expect to hear… / This opened up something for me about…"></textarea></div>
+    <div class="field"><label>What in their feedback are you sitting with or still processing?</label><textarea rows="3" id="pf-receive2" placeholder="I'm still thinking about… / I want to push back a little on… because…"></textarea></div>
+    <div class="field"><label>One specific change you'll make to your plan based on this exchange:</label><textarea rows="3" id="pf-change" placeholder="Based on what my peer shared, I'm going to…"></textarea></div>
+    <div class="field"><label>A word of thanks or reflection to your peer (this is the closing — make it real):</label><textarea rows="3" id="pf-thanks" placeholder="What you want your peer to know about what they gave you…"></textarea></div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-ghost" onclick="goTo(3)">← Back</button>
+    <div class="spacer"></div>
+    <button class="btn btn-primary" onclick="savePage(4); goTo(5)">Save &amp; continue to submit →</button>
+  </div>
+
+</div>
+</div>
+
+<!-- PAGE 5: SUBMIT & REFLECT -->
+<div class="page" id="page-5">
+<div class="container">
+
+  <div class="step-label">Part Four</div>
+  <h1>Submit &amp; Reflect</h1>
+
+  <div class="submit-block" style="margin-bottom:1.5rem;">
+    <h2>Ready to submit your plan?</h2>
+    <p>Download your completed plan, submit it to Canvas, and share it with your peer for the feedback exchange. Come back after you've taught your workshop to complete the reflection.</p>
+    <button class="btn btn-white" onclick="handleSubmit()">Download lesson plan as PDF ↓</button>
+  </div>
+
+  <hr class="divider">
+
+  <div class="step-label coral">Implementation Reflection — Due May 8</div>
+  <h2>Complete after teaching your workshop</h2>
+  <p>Use these questions as your guide. Write in prose — let yourself think on the page. This reflection is worth 15 points.</p>
+
+  <div class="card">
+    <h3>Implementation context</h3>
+    <div class="field-row">
+      <div class="field" style="margin:0"><label>Date taught</label><input type="text" id="ref-date" placeholder="e.g., April 22, 2024"></div>
+      <div class="field" style="margin:0"><label>Location / setting</label><input type="text" id="ref-location" placeholder="e.g., Room 214, Clark Elementary"></div>
+    </div>
+    <div class="field-row" style="margin-top:0.75rem">
+      <div class="field" style="margin:0"><label>Actual audience &amp; number present</label><input type="text" id="ref-audience" placeholder="e.g., 21 students, 1 teacher"></div>
+      <div class="field" style="margin:0"><label>Actual duration</label><input type="text" id="ref-duration" placeholder="e.g., 32 minutes"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>1. Audience — Who was in the room?</h3>
+    <textarea rows="4" id="ref-1" placeholder="Describe who was there. What did you notice about them — what surprised you, what felt familiar?"></textarea>
+  </div>
+
+  <div class="card">
+    <h3>2. Theme — What was the theme and why?</h3>
+    <textarea rows="4" id="ref-2" placeholder="Did the theme serve your audience? How do you know? Was there a moment where you felt the theme land — or not land?"></textarea>
+  </div>
+
+  <div class="card">
+    <h3>3. Learning objectives — What did participants actually learn?</h3>
+    <textarea rows="4" id="ref-3" placeholder="Which objectives do you feel you met? Which fell short? What evidence do you have?"></textarea>
+  </div>
+
+  <div class="card">
+    <h3>4. Context and key points — How well did your framing resonate?</h3>
+    <textarea rows="4" id="ref-4" placeholder="Was there a key point that really clicked for the group? One that didn't land the way you expected? What did you do in the moment?"></textarea>
+  </div>
+
+  <div class="card">
+    <h3>5. Pedagogical practices — Which strategies were included?</h3>
+    <textarea rows="3" id="ref-5" placeholder="List the strategies you used and note anything that changed from your plan."></textarea>
+  </div>
+
+  <div class="card">
+    <h3>6. Theme alignment — How did you connect practices to the theme?</h3>
+    <textarea rows="4" id="ref-6" placeholder="Where did your cueing feel most alive? Was there a component where the theme connection felt weak or forced?"></textarea>
+  </div>
+
+  <div class="card">
+    <h3>7. Integration — How did you empower participants to carry this forward?</h3>
+    <textarea rows="4" id="ref-7" placeholder="What did you offer them to take home? Did it feel like it landed? How do you know?"></textarea>
+  </div>
+
+  <div class="card">
+    <h3>8. Adaptations — What would you do differently?</h3>
+    <textarea rows="4" id="ref-8" placeholder="Be specific. Not 'I'd improve the timing' but 'I'd give 2 more minutes to Component 4c because students needed more time to write.' What surprised you?"></textarea>
+  </div>
+
+  <div class="card">
+    <h3>9. Learnings — What did you take from this whole process?</h3>
+    <textarea rows="4" id="ref-9" placeholder="The planning, the peer exchange, the implementation, and this reflection — what did you learn? What changed for you?"></textarea>
+  </div>
+
+  <div class="card">
+    <h3>10. Confidence — Which practices are you taking forward?</h3>
+    <textarea rows="4" id="ref-10" placeholder="Which strategies or components do you feel genuinely equipped to bring to future work with children and youth? What do you want to keep practicing?"></textarea>
+  </div>
+
+  <div class="card card-purple">
+    <h3>A closing note</h3>
+    <p style="font-size:13px;">This semester you practiced taking care of yourself, building community, and bringing wellness into your teaching. This project is the culmination of that — not a performance, but a practice. The fact that you're here, doing this work, matters.</p>
+    <div class="highlight-quote" style="margin:0.75rem 0 0;">
+      "It is when we start from a place of wholeness — where we can feel that we are part of something greater than ourselves — that we are able to make a difference against all odds."
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-ghost" onclick="goTo(4)">← Back</button>
+    <div class="spacer"></div>
+    <button class="btn btn-teal" onclick="saveAll(); showToast('Reflection saved.')">Save reflection</button>
+    <button class="btn btn-primary" onclick="saveAll(); showToast('All sections saved. Check Canvas for final submission.')">Submit all ✓</button>
+  </div>
+
+</div>
+</div>
+
+<div class="toast" id="toast">Saved</div>
+
+<script>
+let currentPage = 0;
+const completedPages = new Set();
+
+function goTo(n) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + n).classList.add('active');
+  document.querySelectorAll('.ps').forEach((btn, i) => {
+    btn.classList.remove('active');
+    if (completedPages.has(i) && i !== n) btn.classList.add('done');
+    else btn.classList.remove('done');
+  });
+  document.querySelectorAll('.ps')[n].classList.add('active');
+  currentPage = n;
+  window.scrollTo(0, 0);
+  updatePts();
+}
+
+function toggleComp(header) {
+  header.classList.toggle('open');
+  const body = header.nextElementSibling;
+  body.classList.toggle('open');
+}
+
+function savePage(n) {
+  completedPages.add(n);
+  document.querySelectorAll('.ps')[n].classList.add('done');
+  showToast('Progress saved ✓');
+  updatePts();
+}
+
+function saveAll() {
+  [1,2,3,4,5].forEach(n => completedPages.add(n));
+  document.querySelectorAll('.ps').forEach((btn, i) => {
+    if (i > 0) btn.classList.add('done');
+  });
+  updatePts();
+}
+
+function updatePts() {
+  const pts = [0, 5, 10, 15, 35, 50];
+  const maxCompleted = Math.max(0, ...Array.from(completedPages));
+  const earned = pts[Math.min(maxCompleted, 5)] || 0;
+  document.getElementById('total-pts').textContent = earned + ' / 50 pts';
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+function handleSubmit() {
+  showToast('Opening print view — save as PDF from your browser.');
+  setTimeout(() => window.print(), 400);
+}
+
+window.onload = function() {
+  document.querySelector('.ps').classList.add('active');
+};
+</script>
+</body>
+</html>
